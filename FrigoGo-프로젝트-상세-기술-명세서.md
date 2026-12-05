@@ -64,7 +64,6 @@
 ### ③ 중앙 집중형 뱃지 해금 엔진 & 실시간 달성 모달 (Full-Stack)
 - **도메인 횡단 관심사 모듈화 (`BadgeService`)**: 6개 이상의 핵심 유저 활동 도메인(및 `seed.ts` 기준 20종 뱃지, `30~100 XP` 보상)에서 중복 코드 없이 조건을 판별할 수 있도록 `checkAndAwardBadge(memberId, conditionType)` 메서드로 중앙화했습니다.
 - **트랜잭션 기반 데이터 정합성 (`prisma.$transaction`)**: 뱃지 해금 기록 생성과 보상 XP 지급을 단일 DB 트랜잭션으로 처리하여 부분 실패를 원천 차단했습니다.
-- **실시간 해금 팝업 (`BadgeModal` & Zustand)**: 백엔드가 반환하는 `unlockedBadges` 배열을 Zustand 스토어로 관리하여, 액션 즉시 축하 모달이 화면에 렌더링되도록 구현했습니다.
 
 ---
 
