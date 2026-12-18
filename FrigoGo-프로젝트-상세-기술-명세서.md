@@ -1,7 +1,7 @@
 # 📌 FrigoGo 프로젝트 상세 기술 명세서
 
 > **냉장고 속 남은 식재료 기반 AI 맞춤 레시피 추천 & 게이미피케이션 집밥 커뮤니티 플랫폼**
-> * **배포 URL**: `https://frigogo.duckdns.org/` (AWS EC2 · Ubuntu)
+> * **배포 URL**: [https://frigogo.duckdns.org/](https://frigogo.duckdns.org/) (AWS EC2 · Ubuntu)
 > * **배포 전용 레포지토리**: `/deploy-frigogo`
 
 ---
@@ -31,7 +31,7 @@
 │  ┌─────────────────────────────────────────────────────┐  │
 │  │        Nginx (80번 포트 · 웹 서버 / Reverse Proxy)   │  │
 │  └──────────────┬─────────────────────────┬────────────┘  │
-│                 │ (정적 파일 서빙)         │ (API 프록시)    │
+│                 │ (정적 파일 서빙)         │ (API 프록시)   │
 │                 ▼                         ▼               │
 │  ┌──────────────────────────┐ ┌────────────────────────┐  │
 │  │      React (Build)       │ │   NestJS (PM2 :10000)  │  │
@@ -40,7 +40,7 @@
 │                                           │ (Localhost)   │
 │                                           ▼               │
 │  ┌─────────────────────────────────────────────────────┐  │
-│  │        MySQL (:3306) + Redis (:6379) [외부 차단]    │  │
+│  │        MySQL (:3306) + Redis (:6379) [외부 차단]     │  │
 │  └─────────────────────────────────────────────────────┘  │
 └───────────────────────────────────────────────────────────┘
 ```
@@ -68,11 +68,32 @@
 ---
 
 ## 3. RESTful API 명세 (Swagger)
-- **Swagger 주소**: `https://frigogo.duckdns.org/api-docs`
+- **Swagger 주소**: [https://frigogo.duckdns.org/api-docs](https://frigogo.duckdns.org/api-docs)
 
 ---
 
-## 4. 트러블슈팅 (Troubleshooting)
+## 4. ERD (Entity-Relationship Diagram)
+
+> ※ 본 ERD는 프로젝트 초기 설계 단계 기준이며, 실제 구현(Prisma 스키마)에서는 `Member`·`AuthAccount`·`Badge`·`UserBadge` 모델 구조와 일부 확장 컬럼 및 복합 유니크 제약 조건으로 반영되었습니다. (이미지를 클릭하면 원본 크기로 확대해서 확인할 수 있습니다.)
+
+### ① 회원 · 인증 · 뱃지 ERD (담당 영역)
+[![회원 인증 ERD](https://github.com/user-attachments/assets/e64736a6-6e23-41bb-9ace-e18f37d68313)](https://github.com/user-attachments/assets/e64736a6-6e23-41bb-9ace-e18f37d68313)
+[![회원 인증 ERD](https://github.com/user-attachments/assets/2f70f1cd-3a1a-4fe6-ac64-35f44f30649b)](https://github.com/user-attachments/assets/2f70f1cd-3a1a-4fe6-ac64-35f44f30649b)
+[![뱃지 매핑 ERD](https://github.com/user-attachments/assets/ca181068-1bc9-44df-9f21-10ea13d87a1c)](https://github.com/user-attachments/assets/ca181068-1bc9-44df-9f21-10ea13d87a1c)
+
+### ② 전체 ERD (참고용)
+[![FrigoGo 전체 ERD](https://github.com/user-attachments/assets/f95cdda4-0973-4894-9232-fb54155a51df)](https://github.com/user-attachments/assets/f95cdda4-0973-4894-9232-fb54155a51df)
+
+### ③ 핵심 설계 의도 및 변경 사항 요약
+- **소셜·로컬 계정 충돌 방지**: `tbl_member.member_email`의 단독 유니크 제약을 제거하고, `tbl_auth_account`에 `(member_provider, member_provider_id)` 복합 유니크를 적용해 가입 경로별 독립 계정을 보장했습니다.
+- **조건 기반 뱃지 및 중복 지급 방지**: `tbl_badge`에 해금 조건(`badge_condition_type`, `badge_condition_value`)과 보상 경험치(`badge_reward_xp`)를 분리해 뱃지 추가 시 코드 수정을 최소화했으며, `tbl_user_badge`에 `(member_id, badge_id)` 복합 유니크를 걸어 중복 해금을 차단했습니다.
+- **초기 설계 대비 반영 사항**:
+  - **명칭 대응**: 초기 ERD의 `tbl_user`·`tbl_user_auth`는 실제 Prisma 기준 `tbl_member`(`Member`)·`tbl_auth_account`(`AuthAccount`)와 대응됩니다.
+  - **컬럼 확장**: 뱃지 UI 표현을 위해 실제 스키마에 `badge_category`, `unlocked_description`, `locked_description` 컬럼을 추가했습니다.
+
+---
+
+## 5. 트러블슈팅 (Troubleshooting)
 
 ### 🔧 Issue 1. 다중 로그인 Provider(소셜/로컬) 간 동일 이메일 가입 충돌 해결
 - **문제 상황**: 초기 `Member` 모델의 `memberEmail` 필드에 단독 `@unique` 제약조건이 있어, 동일 이메일로 소셜 및 로컬 가입 시도 시 에러 발생.
@@ -85,4 +106,3 @@
 ### 🔧 Issue 3. 뱃지 해금 조건 판별 타입 불일치 및 프로필 UI 상태 비동기화 해결
 - **문제 상황**: 백엔드 응답 타입과 프론트엔드 조건식 불일치로 뱃지가 잠금 상태로 표시되거나 프로필 수치가 고정되는 현상.
 - **해결 방법**: 백엔드 응답 데이터와 프론트엔드 해금 판별 기준을 일관되게 맞추고, Zustand 전역 스토어를 통해 레벨·경험치·해금 뱃지 상태가 갱신될 때 새로고침 없이 즉시 업데이트되도록 연동했습니다.
-
